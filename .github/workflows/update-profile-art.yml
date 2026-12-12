@@ -1,11 +1,13 @@
 name: Update profile art
 
 # Refreshes the contribution graph + stats card SVGs daily from real data.
-# Runs daily, plus whenever you push to main, plus on-demand.
+# Two daily attempts; skip a scheduled attempt if the art is already fresh.
+# Also runs on pushes to main and on demand.
 
 "on":
   schedule:
-    - cron: "17 6 * * *"   # ~06:17 UTC every day
+    - cron: "17 12 * * *"  # 5:47 PM IST
+    - cron: "43 15 * * *"  # 9:13 PM IST (backup)
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -13,29 +15,66 @@ name: Update profile art
 permissions:
   contents: write
 
+concurrency:
+  group: profile-art-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   heatmap:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Check whether a scheduled refresh is needed
+        id: freshness
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PYTHON'
+          import datetime
+          import json
+          import os
+          from pathlib import Path
+
+          refresh = True
+          if os.environ["EVENT_NAME"] == "schedule":
+              today = datetime.datetime.now(datetime.timezone.utc).date()
+              try:
+                  stamp = json.loads(Path("data/contributions.json").read_text())["generated_at"]
+                  previous = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                  refresh = previous.astimezone(datetime.timezone.utc).date() != today
+              except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                  pass  # A missing or invalid snapshot needs to be rebuilt.
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"refresh={str(refresh).lower()}", file=output)
+          PYTHON
 
       - uses: actions/setup-python@v5
+        if: steps.freshness.outputs.refresh == 'true'
         with:
           python-version: "3.11"
 
       - name: Install dependencies
+        if: steps.freshness.outputs.refresh == 'true'
         run: pip install -r scripts/requirements.txt
 
       - name: Scrape real contribution data (no auth needed)
+        if: steps.freshness.outputs.refresh == 'true'
         run: python scripts/fetch_contributions.py ${{ github.repository_owner }}
 
       - name: Render animated contribution graph SVG
+        if: steps.freshness.outputs.refresh == 'true'
         run: python scripts/generate_streak_svg.py ${{ github.repository_owner }} contrib-heatmap.svg
 
       - name: Render streak / numbers card
+        if: steps.freshness.outputs.refresh == 'true'
         run: python scripts/render_stats_svg.py
 
       - name: Commit updated art
+        if: steps.freshness.outputs.refresh == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: refresh contribution graph [skip ci]"
