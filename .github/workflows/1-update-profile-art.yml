@@ -1,0 +1,104 @@
+name: Update profile art
+
+# Refreshes the contribution graph + stats card SVGs daily from real data.
+# Every trigger (schedule, push, manual) scrapes first, then checks whether
+# today's UTC day already has a contribution. If it does not, the run makes the
+# commit that fills it; the card is also rebuilt whenever the committed snapshot
+# is from an earlier UTC day. Either way at most one automation commit lands per
+# UTC day. The two crons are two dispatch chances, not a time guarantee: GitHub
+# often dispatches scheduled runs hours after the cron time.
+
+"on":
+  schedule:
+    - cron: "17 12 * * *"  # 5:47 PM IST
+    - cron: "43 15 * * *"  # 9:13 PM IST (backup)
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-art-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  heatmap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Scrape real contribution data (no auth needed)
+        run: python scripts/fetch_contributions.py ${{ github.repository_owner }}
+
+      - name: Check whether today's UTC day still needs a commit
+        id: freshness
+        shell: bash
+        run: |
+          python3 - <<'PYTHON'
+          import datetime
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+
+          # Freshly scraped snapshot, written by the scrape step that runs before this one.
+          today_count = 0
+          try:
+              for day in json.loads(Path("data/contributions.json").read_text())["days"]:
+                  if day.get("date") == today:
+                      today_count = int(day.get("count") or 0)
+          except (OSError, ValueError, KeyError, TypeError):
+              today_count = 0  # A missing or unreadable scrape needs to be rebuilt.
+
+          # Committed snapshot: says whether the card on the branch is already today's.
+          card_is_today = False
+          try:
+              committed = subprocess.run(
+                  ["git", "show", "HEAD:data/contributions.json"],
+                  check=True,
+                  capture_output=True,
+                  text=True,
+              ).stdout
+              stamp = json.loads(committed)["generated_at"]
+              previous = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+              card_is_today = previous.astimezone(datetime.timezone.utc).date().isoformat() == today
+          except (subprocess.CalledProcessError, OSError, ValueError, KeyError, TypeError):
+              card_is_today = False  # A missing or invalid committed snapshot needs to be rebuilt.
+
+          # Commit when today's UTC day has no contribution yet (fill the gap), or when the
+          # committed card is still from an earlier day (keep the card fresh). Either way at
+          # most one automation commit lands per UTC day.
+          refresh = today_count == 0 or not card_is_today
+          print(f"today={today} today_count={today_count} card_is_today={card_is_today} refresh={refresh}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"refresh={str(refresh).lower()}", file=output)
+              print(f"today_count={today_count}", file=output)
+          PYTHON
+
+      - name: Render animated contribution graph SVG
+        if: steps.freshness.outputs.refresh == 'true'
+        run: python scripts/generate_streak_svg.py ${{ github.repository_owner }} contrib-heatmap.svg
+
+      - name: Render streak / numbers card
+        if: steps.freshness.outputs.refresh == 'true'
+        run: python scripts/render_stats_svg.py
+
+      - name: Commit updated art
+        if: steps.freshness.outputs.refresh == 'true'
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: refresh contribution graph [skip ci]"
+          file_pattern: "data/contributions.json contrib-heatmap.svg stats.svg"
