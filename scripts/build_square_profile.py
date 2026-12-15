@@ -43,7 +43,7 @@ MUT = "#8b8b93"
 MONO = ("ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,"
         "'Liberation Mono',monospace")
 
-W = 840                 # every panel is the same width
+W = 680                 # every panel is the same width (fits a laptop README column)
 
 
 def esc(t):
@@ -184,38 +184,46 @@ def load_commits(repos, token, per_repo=6):
 
 # ---------------------------------------------------------------- hero
 def build_hero(contrib, photo_path, out_path):
-    """Dot-matrix portrait (left) + PRINCE in cells (right)."""
-    H = 396
-    grid = 40                      # portrait cells per side
-    art = 320                      # portrait box in px
-    cell = art / grid
-    ax, ay = 28, 62
+    """Dot-matrix portrait (left) + PRINCE in cells (right).
 
-    # portrait: subject mask + 4 discrete levels, the contribution-graph way
-    levels = [None, RED_FAINT, RED_DIM, RED_MID, RED]
+    The portrait runs on a fine grid (88 cells per side, ~3px cells) with six
+    tones, so the face reads smoothly instead of blocky.
+    """
+    grid = 88                      # portrait cells per side
+    art = 264                      # portrait box in px
+    cell = art / grid
+    sq = cell - 0.75               # the square drawn inside each cell
+    ax, ay = 24, 62
+    H = 352
+
+    tones = [RED_FAINT, "#3a0d0d", RED_DIM, "#a52020", RED_MID, RED]
     img = Image.open(photo_path).convert("L").resize((grid, grid), Image.LANCZOS)
     px = img.load()
     rows_svg = []
     for ry in range(grid):
-        cells = []
+        by_level = {}
         for rx in range(grid):
-            lum = px[rx, ry]
-            inten = 1.0 - lum / 255.0
-            if inten < 0.10:                      # background stays empty
+            inten = 1.0 - px[rx, ry] / 255.0
+            if inten < 0.08:                      # background stays empty
                 continue
-            lvl = 1 if inten < 0.30 else 2 if inten < 0.55 else 3 if inten < 0.78 else 4
-            cells.append(
-                f'<rect x="{ax + rx*cell:.1f}" y="{ay + ry*cell:.1f}" '
-                f'width="{cell-1.2:.1f}" height="{cell-1.2:.1f}" fill="{levels[lvl]}"/>')
-        if cells:
-            d = 0.02 + ry * 0.028
-            rows_svg.append(
-                f'<g opacity="0" style="animation:row .3s ease-out {d:.2f}s forwards">'
-                + "".join(cells) + "</g>")
+            lvl = min(len(tones) - 1, int(inten * len(tones)))
+            by_level.setdefault(lvl, []).append(rx)
+        if not by_level:
+            continue
+        y = ay + ry * cell
+        paths = []
+        for lvl, xs in sorted(by_level.items()):
+            d = "".join(
+                f"M{ax + rx*cell:.1f} {y:.1f}h{sq:.1f}v{sq:.1f}h-{sq:.1f}z"
+                for rx in xs)
+            paths.append(f'<path d="{d}" fill="{tones[lvl]}"/>')
+        rows_svg.append(
+            f'<g opacity="0" style="animation:row .26s ease-out '
+            f'{0.02 + ry*0.02:.2f}s forwards">' + "".join(paths) + "</g>")
 
     # name
-    nx = ax + art + 46
-    name_svg, nw, nh = dot_word("PRINCE", nx, ay + 26, 12, 2.6, delay_base=0.35)
+    nx = ax + art + 34
+    name_svg, nw, nh = dot_word("PRINCE", nx, ay + 24, 9.5, 2.2, delay_base=0.3)
 
     # live numbers under the name
     total = contrib["total_contributions"]
@@ -223,21 +231,21 @@ def build_hero(contrib, photo_path, out_path):
     info = [
         (f"{total} contributions", RED),
         (f"{streak}-day streak", RED),
-        ("AI & Data Science · JECRC '28", INK),
+        ("AI & Data Science \u00b7 JECRC '28", INK),
         ("Jaipur, India", MUT),
         ("portfolio-prince-five.vercel.app", MUT),
     ]
-    iy = ay + 26 + nh + 40
+    iy = ay + 24 + nh + 34
     info_svg = []
     for i, (txt, col) in enumerate(info):
         info_svg.append(
-            f'<g opacity="0" style="animation:row .4s ease-out {1.15 + i*0.09:.2f}s forwards">'
-            + label(nx, iy + i * 25, txt, 13 if i < 2 else 11, col,
+            f'<g opacity="0" style="animation:row .4s ease-out {1.5 + i*0.09:.2f}s forwards">'
+            + label(nx, iy + i * 24, txt, 13 if i < 2 else 11.5, col,
                     weight="600" if i < 2 else "400", ls="0.04em")
             + "</g>")
 
     svg = [svg_open(H, style_block()),
-           section_head(28, 34, "whoami", "squares all the way down"),
+           section_head(24, 34, "whoami", "squares all the way down"),
            f'<rect x="{ax-10}" y="{ay-10}" width="{art+20}" height="{art+20}" '
            f'fill="none" stroke="{STROKE}"/>',
            "".join(rows_svg), name_svg, "".join(info_svg), "</svg>"]
@@ -252,40 +260,33 @@ def build_gitlog(commits, out_path, limit=11):
     lh = 21
     H = 74 + lh * len(rows) + 18
     out = [svg_open(H, style_block()),
-           section_head(28, 34, "git log --graph --oneline", "real commits, auto-refreshed"),
-           label(28, 56, "about", 10, MUT)]
+           section_head(24, 34, "git log --graph --oneline", "real commits, auto-refreshed"),
+           label(24, 56, "about", 10, MUT)]
 
     y = 84
-    cw = 7.0                                  # approx char width at 12px mono
+    cw = 6.6                                  # approx char width at 11.5px mono
+    x_date, x_msg = 112, 186
     for i, c in enumerate(rows):
-        graph = "*" if i == 0 else "*"
-        deco = ""
-        if i == 0:
-            deco = " (HEAD -> main)"
         sha = c["sha"]
-        head = f"{graph} {sha}{deco}"
-        head_w = len(head) * cw
-        msg_x = 28 + head_w + 14
-        # reserve room for the right-hand repo + date label at 10px mono
-        right = len(f'{c["repo"]}  {c["date"]}') * 6.1 + 30
-        room = W - msg_x - 28 - right
+        right = len(c["repo"]) * 5.8 + 24     # room for the right-hand repo label
+        room = W - x_msg - 24 - right
         msg = c["msg"]
         maxc = int(room / cw)
         if len(msg) > maxc:
             msg = msg[: max(0, maxc - 1)] + "\u2026"
         out.append(
             f'<g opacity="0" style="animation:row .28s ease-out {i*0.055:.2f}s forwards">'
-            f'<text x="28" y="{y}" font-size="12" xml:space="preserve">'
-            f'<tspan fill="{RED}">{esc(graph)}</tspan> '
-            f'<tspan fill="{RED_MID}">{esc(sha)}</tspan>'
-            f'<tspan fill="{RED_DIM}">{esc(deco)}</tspan></text>'
-            f'<text x="{msg_x}" y="{y}" font-size="12" fill="{INK}" '
+            f'<text x="24" y="{y}" font-size="12" xml:space="preserve">'
+            f'<tspan fill="{RED}">*</tspan> '
+            f'<tspan fill="{RED_MID}">{esc(sha)}</tspan></text>'
+            f'<text x="{x_date}" y="{y}" font-size="9" fill="{RED_DIM}" '
+            f'xml:space="preserve">{esc(c["date"])}</text>'
+            f'<text x="{x_msg}" y="{y}" font-size="11.5" fill="{INK}" '
             f'xml:space="preserve">{esc(msg)}</text>'
-            f'<text x="{W-28}" y="{y}" font-size="10" fill="{MUT}" '
-            f'text-anchor="end" xml:space="preserve">{esc(c["repo"])}  '
-            f'<tspan fill="{MUT}">{esc(c["date"])}</tspan></text></g>')
+            f'<text x="{W-24}" y="{y}" font-size="9.5" fill="{MUT}" '
+            f'text-anchor="end" xml:space="preserve">{esc(c["repo"])}</text></g>')
         if i < len(rows) - 1:
-            out.append(f'<text x="31.5" y="{y + lh*0.62}" font-size="12" '
+            out.append(f'<text x="27.5" y="{y + lh*0.62}" font-size="12" '
                        f'fill="{RED_DIM}">|</text>')
         y += lh
     out.append("</svg>")
@@ -304,7 +305,8 @@ STACK = [
 
 
 def build_stack(out_path):
-    cols, tw, th, gap = 6, 126, 96, 12
+    cols, th, gap = 6, 96, 12
+    tw = (W - 56 - (cols - 1) * gap) / cols
     x0 = (W - (cols * tw + (cols - 1) * gap)) / 2
     rows = (len(STACK) + cols - 1) // cols
     H = 78 + rows * th + (rows - 1) * gap + 16
@@ -319,9 +321,9 @@ def build_stack(out_path):
             f'<g opacity="0" style="animation:row .3s ease-out {i*0.04:.2f}s forwards">'
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{tw}" height="{th}" rx="3" '
             f'fill="{BG2}" stroke="{STROKE}"/>'
-            f'<rect x="{x+14:.1f}" y="{y+14:.1f}" width="40" height="40" rx="2" '
+            f'<rect x="{x+14:.1f}" y="{y+14:.1f}" width="36" height="36" rx="2" '
             f'fill="{RED_FAINT}" stroke="{RED_DIM}"/>'
-            f'<text x="{x+34:.1f}" y="{y+40:.1f}" font-size="13" fill="{RED}" '
+            f'<text x="{x+32:.1f}" y="{y+38:.1f}" font-size="12" fill="{RED}" '
             f'font-weight="700" text-anchor="middle">{esc(mono)}</text>'
             f'<text x="{x+14:.1f}" y="{y+74:.1f}" font-size="11" fill="{INK}">'
             f'{esc(name)}</text></g>')
@@ -361,7 +363,8 @@ def build_stats(contrib, out_path):
     # monthly cells: each month is a column of squares
     chart_top, chart_bottom = 190, H - 52
     peak = max(m["total"] for m in months) or 1
-    cw, ch, cgap = 30, 8, 3
+    ch, cgap = 8, 3
+    cw = (W - 56 - (len(months) - 1) * 18) / len(months)
     # only as many cells as actually fit between the tiles and the baseline
     steps = max(3, int((chart_bottom - chart_top) / (ch + cgap)))
     x0 = 28

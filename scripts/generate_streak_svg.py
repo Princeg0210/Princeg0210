@@ -33,7 +33,7 @@ contribs = data["contributions"]
 total = data["total"]["lastYear"]
 
 # ---- layout ----
-CELL, GAP, RAD, LEFT, TOP = 13, 3, 2.5, 34, 24
+CELL, GAP, RAD, LEFT, TOP = 10, 2, 2, 34, 24
 COLORS = ["#17171a", "#3d1111", "#7a1b1b", "#c22a2a", "#ff3b3b"]
 FLASH = "#ffd6d6"
 GRAY = "#7d8590"
@@ -71,8 +71,8 @@ for i, c in enumerate(contribs):
 
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">
 <style>
-  text.lbl {{ fill:{GRAY}; font-size:13px; font-weight:600; }}
-  text.total {{ fill:#e6edf3; font-size:15px; font-weight:700; }}
+  text.lbl {{ fill:{GRAY}; font-size:11px; font-weight:600; }}
+  text.total {{ fill:#e6edf3; font-size:12.5px; font-weight:700; }}
   .c {{ transform-box:fill-box; transform-origin:center; opacity:0; animation:pop {DUR}s ease-out both; }}
   .g {{ animation:pop {DUR}s ease-out both, flash {DUR+0.15}s ease-out both; }}
   @keyframes pop {{ 0%{{opacity:0;transform:scale(.2)}} 60%{{opacity:1;transform:scale(1.1)}} 100%{{opacity:1;transform:scale(1)}} }}

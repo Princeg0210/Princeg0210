@@ -7,17 +7,17 @@
   graph. Regenerated daily by .github/workflows/update-profile-art.yml
 -->
 
-<img src="./square-hero.svg" width="840" alt="Prince Gupta - dot-matrix portrait and name, built from cells" />
+<img src="./square-hero.svg" width="680" alt="Prince Gupta - dot-matrix portrait and name, built from cells" />
 
-<img src="./square-gitlog.svg" width="840" alt="git log --graph of his most recent public commits" />
+<img src="./square-gitlog.svg" width="680" alt="git log --graph of his most recent public commits" />
 
-<img src="./square-stack.svg" width="840" alt="Tech stack as monogram cells" />
+<img src="./square-stack.svg" width="680" alt="Tech stack as monogram cells" />
 
-<img src="./contrib-heatmap.svg" width="840" alt="Contribution graph for the last 12 months" />
+<img src="./contrib-heatmap.svg" width="680" alt="Contribution graph for the last 12 months" />
 
-<img src="./square-stats.svg" width="840" alt="Contribution numbers and monthly totals" />
+<img src="./square-stats.svg" width="680" alt="Contribution numbers and monthly totals" />
 
-<img src="./square-projects.svg" width="840" alt="Recent public projects" />
+<img src="./square-projects.svg" width="680" alt="Recent public projects" />
 
 <br />
 <br />
