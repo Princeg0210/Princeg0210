@@ -42,7 +42,7 @@ MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec
 n = len(contribs)
 NW = (n + 6) // 7
 W = LEFT + NW*(CELL+GAP) + 6
-H = TOP + 7*(CELL+GAP) + 22
+H = TOP + 7*(CELL+GAP) + 30
 
 # timing (seconds)
 REVEAL, DUR = 3.6, 0.55

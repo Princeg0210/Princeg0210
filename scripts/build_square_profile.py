@@ -361,8 +361,9 @@ def build_stats(contrib, out_path):
     # monthly cells: each month is a column of squares
     chart_top, chart_bottom = 190, H - 52
     peak = max(m["total"] for m in months) or 1
-    steps = 14
     cw, ch, cgap = 30, 8, 3
+    # only as many cells as actually fit between the tiles and the baseline
+    steps = max(3, int((chart_bottom - chart_top) / (ch + cgap)))
     x0 = 28
     out.append(label(28, 178, "monthly contributions", 10, MUT))
     out.append(f'<line x1="28" y1="{chart_bottom}" x2="{W-28}" y2="{chart_bottom}" '
