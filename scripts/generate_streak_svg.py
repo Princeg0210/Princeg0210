@@ -79,7 +79,8 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
   @keyframes flash {{ 0%{{filter:brightness(2.4)}} 45%{{filter:brightness(2.4)}} 100%{{filter:brightness(1)}} }}
   @media (prefers-reduced-motion: reduce) {{ .c, .g {{ opacity:1 !important; animation:none !important; filter:none !important; }} }}
 </style>
-<rect width="{W}" height="{H}" fill="none"/>
+<rect width="{W}" height="{H}" fill="#0a0a0b"/>
+<rect x="0.5" y="0.5" width="{W-1}" height="{H-1}" fill="none" stroke="#26262b"/>
 {''.join(labels)}
 {''.join(rects)}
 <text class="total" x="{LEFT}" y="{H-6}">{total:,} contributions in the last year</text>
