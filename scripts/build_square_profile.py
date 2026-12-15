@@ -460,8 +460,15 @@ def main():
     photo = os.path.join(ROOT, "source-prepped.png")
     o = args.outdir
     print("hero      ", build_hero(contrib, photo, os.path.join(o, "square-hero.svg")))
-    if commits:
-        print("gitlog    ", build_gitlog(commits, os.path.join(o, "square-gitlog.svg")))
+    # A short commit list means the API rate-limited or errored: keep the panel
+    # that is already in the repo rather than committing a degraded one.
+    gitlog_out = os.path.join(o, "square-gitlog.svg")
+    if len(commits) >= 6:
+        print("gitlog    ", build_gitlog(commits, gitlog_out))
+    elif os.path.exists(gitlog_out):
+        print("gitlog     kept (only %d commits fetched)" % len(commits))
+    elif commits:
+        print("gitlog    ", build_gitlog(commits, gitlog_out))
     print("stack     ", build_stack(os.path.join(o, "square-stack.svg")))
     print("stats     ", build_stats(contrib, os.path.join(o, "square-stats.svg")))
     if repos:
