@@ -96,15 +96,9 @@ jobs:
         if: steps.freshness.outputs.refresh == 'true'
         run: python scripts/render_stats_svg.py
 
-      - name: Render square-built panels (hero, git log, stack, stats, projects)
-        if: steps.freshness.outputs.refresh == 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/build_square_profile.py --user ${{ github.repository_owner }}
-
       - name: Commit updated art
         if: steps.freshness.outputs.refresh == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: refresh contribution graph [skip ci]"
-          file_pattern: "data/contributions.json contrib-heatmap.svg stats.svg square-hero.svg square-gitlog.svg square-stack.svg square-stats.svg square-projects.svg"
+          file_pattern: "data/contributions.json contrib-heatmap.svg stats.svg"

@@ -33,16 +33,16 @@ contribs = data["contributions"]
 total = data["total"]["lastYear"]
 
 # ---- layout ----
-CELL, GAP, RAD, LEFT, TOP = 10, 2, 2, 34, 24
-COLORS = ["#17171a", "#3d1111", "#7a1b1b", "#c22a2a", "#ff3b3b"]
-FLASH = "#ffd6d6"
+CELL, GAP, RAD, LEFT, TOP = 13, 3, 2.5, 34, 24
+COLORS = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]
+FLASH = "#b4ffaa"
 GRAY = "#7d8590"
 MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 
 n = len(contribs)
 NW = (n + 6) // 7
 W = LEFT + NW*(CELL+GAP) + 6
-H = TOP + 7*(CELL+GAP) + 30
+H = TOP + 7*(CELL+GAP) + 22
 
 # timing (seconds)
 REVEAL, DUR = 3.6, 0.55
@@ -69,18 +69,17 @@ for i, c in enumerate(contribs):
         f'fill="{COLORS[lvl]}" style="animation-delay:{delay}s"/>'
     )
 
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <style>
-  text.lbl {{ fill:{GRAY}; font-size:11px; font-weight:600; }}
-  text.total {{ fill:#e6edf3; font-size:12.5px; font-weight:700; }}
+  text.lbl {{ fill:{GRAY}; font-size:13px; font-weight:600; }}
+  text.total {{ fill:#e6edf3; font-size:15px; font-weight:700; }}
   .c {{ transform-box:fill-box; transform-origin:center; opacity:0; animation:pop {DUR}s ease-out both; }}
   .g {{ animation:pop {DUR}s ease-out both, flash {DUR+0.15}s ease-out both; }}
   @keyframes pop {{ 0%{{opacity:0;transform:scale(.2)}} 60%{{opacity:1;transform:scale(1.1)}} 100%{{opacity:1;transform:scale(1)}} }}
   @keyframes flash {{ 0%{{filter:brightness(2.4)}} 45%{{filter:brightness(2.4)}} 100%{{filter:brightness(1)}} }}
-  @media (prefers-reduced-motion: reduce) {{ .c, .g {{ opacity:1 !important; animation:none !important; filter:none !important; }} }}
+  @media (prefers-reduced-motion: reduce) {{ .c {{ opacity:1 !important; animation:none !important; }} }}
 </style>
-<rect width="{W}" height="{H}" fill="#0a0a0b"/>
-<rect x="0.5" y="0.5" width="{W-1}" height="{H-1}" fill="none" stroke="#26262b"/>
+<rect width="{W}" height="{H}" fill="none"/>
 {''.join(labels)}
 {''.join(rects)}
 <text class="total" x="{LEFT}" y="{H-6}">{total:,} contributions in the last year</text>

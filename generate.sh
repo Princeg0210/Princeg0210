@@ -29,8 +29,4 @@ else
     echo "==> [4/4] Skipping photo (file $PHOTO not found)."
 fi
 
-# 5. Render the square-built panels (hero, git log, stack, stats, projects)
-echo "==> [5/5] Rendering square-built panels..."
-python3 scripts/build_square_profile.py --user "$USER"
-
 echo "==> All assets generated successfully!"
