@@ -1,0 +1,51 @@
+name: Restore green profile theme
+
+# One-shot workflow: puts the pre-square green theme back on main, keeps the
+# current square design on a backup branch, then removes itself in the same
+# commit. Triggered by the push that adds it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/restore-green-theme.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Back up the current design
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "Prince Gupta"
+          git config user.email "85044696+Princeg0210@users.noreply.github.com"
+          git branch -f backup/pre-green-revert-2026-12-17 origin/main
+          git push origin backup/pre-green-revert-2026-12-17
+
+      - name: Restore the green theme
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "Prince Gupta"
+          git config user.email "85044696+Princeg0210@users.noreply.github.com"
+          git checkout main
+          git rm -q --ignore-unmatch square-hero.svg square-gitlog.svg square-stack.svg square-stats.svg square-projects.svg scripts/build_square_profile.py
+          git checkout 82386c2f01a2edff496a9ba61f95cf827fe85a37 -- README.md contrib-heatmap.svg generate.sh stats.svg data/contributions.json scripts/generate_streak_svg.py .github/workflows/update-profile-art.yml
+          git rm -q .github/workflows/restore-green-theme.yml
+          git add -A
+          git commit -m "revert: back to the green terminal profile theme"
+          for attempt in 1 2 3 4 5; do
+            if git push origin main; then echo "pushed on attempt $attempt"; exit 0; fi
+            git pull --rebase origin main || true
+          done
+          echo "push failed after 5 attempts"
+          exit 1
