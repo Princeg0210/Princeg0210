@@ -1,21 +1,21 @@
 {
   "username": "Princeg0210",
-  "generated_at": "2026-12-26T17:38:55Z",
+  "generated_at": "2026-12-27T18:01:26Z",
   "range": {
-    "start": "2025-12-21",
-    "end": "2026-12-26"
+    "start": "2025-12-28",
+    "end": "2026-12-27"
   },
-  "total_contributions": 1760,
-  "active_days": 323,
+  "total_contributions": 1725,
+  "active_days": 317,
   "avg_per_active_day": 5.4,
   "current_streak": {
-    "length": 24,
+    "length": 25,
     "start": "2026-12-02",
-    "end": "2026-12-25"
+    "end": "2026-12-26"
   },
   "longest_streak": {
-    "length": 227,
-    "start": "2025-12-21",
+    "length": 220,
+    "start": "2025-12-28",
     "end": "2026-08-04"
   },
   "best_day": {
@@ -25,7 +25,7 @@
   "monthly": [
     {
       "month": "2025-12",
-      "total": 57
+      "total": 21
     },
     {
       "month": "2026-01",
@@ -73,45 +73,10 @@
     },
     {
       "month": "2026-12",
-      "total": 131
+      "total": 132
     }
   ],
   "days": [
-    {
-      "date": "2025-12-21",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-22",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-23",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-24",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-25",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-26",
-      "count": 5,
-      "level": 1
-    },
-    {
-      "date": "2025-12-27",
-      "count": 6,
-      "level": 1
-    },
     {
       "date": "2025-12-28",
       "count": 6,
@@ -1929,6 +1894,11 @@
     },
     {
       "date": "2026-12-26",
+      "count": 1,
+      "level": 1
+    },
+    {
+      "date": "2026-12-27",
       "count": 0,
       "level": 0
     }
